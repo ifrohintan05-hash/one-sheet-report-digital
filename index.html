@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>One Sheet Report Digital — PT Maximus Indo Asia</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="app-header">
+  <div>
+    <h1>One Sheet Report Digital</h1>
+    <p class="subtitle">Laporan mingguan mentoring OJT untuk Apprentice dan MT &middot; PT Maximus Indo Asia (MATADOR)</p>
+  </div>
+  <div class="net-status" id="netStatus">
+    <span class="dot" id="netDot"></span>
+    <span id="netText">Online</span>
+    <span class="pending" id="pendingBadge" hidden>0 perubahan belum dibagikan</span>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Navigasi utama">
+  <button class="tab active" data-tab="laporan">Laporan</button>
+  <button class="tab" data-tab="rekap">Rekap</button>
+  <button class="tab" data-tab="profil">Profil</button>
+</nav>
+
+<main>
+  <!-- ================= TAB LAPORAN ================= -->
+  <section id="tab-laporan" class="tab-panel">
+    <div class="week-nav">
+      <button id="prevWeek" type="button">&larr; Minggu sebelumnya</button>
+      <strong id="weekLabel">—</strong>
+      <button id="nextWeek" type="button">Minggu berikutnya &rarr;</button>
+    </div>
+    <p class="hint">Satu laporan untuk satu minggu kerja: <strong>Senin sampai Jumat</strong> saja (5 hari kerja). Sabtu dan Minggu tidak masuk laporan.</p>
+
+    <div class="status-row">
+      <span>Status laporan: <strong id="statusBadge" class="status-badge">Draf</strong></span>
+      <span id="approvalStamp" class="approval-stamp" hidden></span>
+      <span class="spacer"></span>
+      <button id="btnSubmit" type="button" class="btn primary">Kirim ke Mentor</button>
+      <button id="btnBackToDraft" type="button" class="btn" hidden>Tarik ke Draf</button>
+      <button id="btnPrint" type="button" class="btn">Tampilan Cetak / PDF</button>
+    </div>
+
+    <!-- Lembar One Sheet (format kertas) -->
+    <article class="sheet" id="sheet">
+      <div class="sheet-head">
+        <h2>ONE SHEET REPORT</h2>
+        <p>PELAKSANAAN MENTORING OJT PT. MAXIMUS INDO ASIA</p>
+      </div>
+      <table class="identity">
+        <tr><th>Nama</th><td id="idNama">—</td><th>Batch</th><td id="idBatch">—</td></tr>
+        <tr><th>Posisi</th><td id="idPosisi">—</td><th>Lokasi</th><td id="idLokasi">—</td></tr>
+        <tr><th>Mentor</th><td id="idMentor" colspan="3">—</td></tr>
+      </table>
+      <table class="activities">
+        <thead>
+          <tr><th class="col-date">Tanggal</th><th>Aktivitas</th><th>Hasil</th></tr>
+        </thead>
+        <tbody id="sheetRows"></tbody>
+      </table>
+      <div class="sheet-field">
+        <strong>Kendala</strong>
+        <p id="sheetKendala">—</p>
+      </div>
+      <div class="sheet-field">
+        <strong>Catatan Mentor</strong>
+        <p id="sheetMentorNote">—</p>
+      </div>
+      <div class="signatures">
+        <div class="sig">
+          <p>Dibuat oleh,</p>
+          <p class="sig-name" id="sigDibuat">—</p>
+          <p class="sig-role" id="sigDibuatRole">—</p>
+        </div>
+        <div class="sig">
+          <p>Memeriksa dan menyetujui,</p>
+          <p class="sig-name" id="sigMentor">—</p>
+          <p class="sig-role">Mentor</p>
+        </div>
+        <div class="sig">
+          <p>Mengetahui,</p>
+          <p class="sig-name" id="sigDiketahui">—</p>
+          <p class="sig-role" id="sigDiketahuiRole">—</p>
+        </div>
+      </div>
+      <p class="sheet-foot">Dikembangkan oleh Ifroh Intan Sepulau</p>
+    </article>
+
+    <!-- Form isi kegiatan -->
+    <section class="card">
+      <h3>Tambah / Ubah Kegiatan</h3>
+      <form id="activityForm">
+        <label>Tanggal (Senin–Jumat)
+          <input type="date" id="actDate" required>
+        </label>
+        <label>Aktivitas
+          <textarea id="actKegiatan" rows="2" required placeholder="Contoh: Perekapan OKR Bulan Februari–Oktober"></textarea>
+        </label>
+        <label>Hasil <span class="hint-inline">(singkat, seperti contoh 23–24 Nov)</span>
+          <textarea id="actHasil" rows="2" required placeholder="Contoh: Database rekapan OKR dari Bulan Februari–Oktober"></textarea>
+        </label>
+        <p class="error" id="actError" hidden></p>
+        <div class="form-actions">
+          <button type="submit" class="btn primary" id="actSubmitBtn">Tambah Kegiatan</button>
+          <button type="button" class="btn" id="actCancelEdit" hidden>Batal Ubah</button>
+        </div>
+      </form>
+      <h4>Daftar kegiatan minggu ini</h4>
+      <ul id="activityList" class="activity-list"></ul>
+    </section>
+
+    <!-- Kendala -->
+    <section class="card">
+      <h3>Kendala</h3>
+      <textarea id="kendalaInput" rows="3" placeholder="Tulis kendala minggu ini (boleh kosong bila tidak ada)"></textarea>
+      <button type="button" class="btn primary" id="btnSaveKendala">Simpan Kendala</button>
+    </section>
+
+    <!-- Persetujuan Mentor -->
+    <section class="card" id="mentorSection">
+      <h3>Persetujuan Mentor</h3>
+      <label>Catatan Mentor
+        <textarea id="mentorNoteInput" rows="3" placeholder="Tulis catatan / saran mentor di sini"></textarea>
+      </label>
+      <div class="form-actions">
+        <button type="button" class="btn" id="btnSaveMentorNote">Simpan Catatan Mentor</button>
+        <button type="button" class="btn approve" id="btnApprove">Setujui Laporan</button>
+        <button type="button" class="btn revise" id="btnRevise">Minta Revisi</button>
+      </div>
+      <p class="hint">Catatan mentor ikut tersimpan saat laporan disetujui atau diminta revisi, dan tampil di lembar serta di Rekap.</p>
+    </section>
+  </section>
+
+  <!-- ================= TAB REKAP ================= -->
+  <section id="tab-rekap" class="tab-panel" hidden>
+    <h2>Rekap Laporan — HRGA / Training</h2>
+    <p class="hint">Ringkasan semua minggu beserta statusnya. Penanda <strong>ada catatan mentor</strong> muncul bila mentor menulis catatan pada laporan itu.</p>
+    <div class="form-actions">
+      <button type="button" class="btn primary" id="btnExportJson">Ekspor JSON (semua laporan)</button>
+      <label class="btn file-btn">Impor JSON
+        <input type="file" id="importJsonInput" accept="application/json" hidden>
+      </label>
+      <button type="button" class="btn" id="btnMarkShared">Tandai Sudah Dibagikan</button>
+    </div>
+    <p class="hint">Karena web ini menyimpan data di perangkat masing-masing (localStorage), gunakan <strong>Ekspor JSON</strong> untuk membagikan laporan ke mentor/HRGA, atau cetak ke PDF dari Tampilan Cetak. Tombol "Tandai Sudah Dibagikan" mengatur ulang penghitung perubahan belum dibagikan.</p>
+    <table class="rekap-table">
+      <thead>
+        <tr><th>Minggu</th><th>Status</th><th>Kegiatan</th><th>Catatan Mentor</th><th></th></tr>
+      </thead>
+      <tbody id="rekapRows"></tbody>
+    </table>
+  </section>
+
+  <!-- ================= TAB PROFIL ================= -->
+  <section id="tab-profil" class="tab-panel" hidden>
+    <h2>Profil Pelapor</h2>
+    <p class="hint">Identitas ini tercetak di setiap lembar One Sheet. Bisa diubah kapan saja.</p>
+    <form id="profileForm" class="card">
+      <label>Nama <input type="text" id="pfNama" required></label>
+      <label>Batch <input type="text" id="pfBatch" required></label>
+      <label>Posisi <input type="text" id="pfPosisi" required></label>
+      <label>Lokasi <input type="text" id="pfLokasi" required></label>
+      <label>Mentor <input type="text" id="pfMentor" required></label>
+      <label>Jabatan Mentor <input type="text" id="pfMentorJabatan"></label>
+      <label>Diketahui oleh <input type="text" id="pfDiketahui" required></label>
+      <label>Jabatan Diketahui <input type="text" id="pfDiketahuiJabatan"></label>
+      <div class="form-actions">
+        <button type="submit" class="btn primary">Simpan Profil</button>
+      </div>
+    </form>
+  </section>
+</main>
+
+<footer class="app-footer">
+  <p>One Sheet Report Digital &middot; PT Maximus Indo Asia</p>
+  <p>Dikembangkan oleh Ifroh Intan Sepulau</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

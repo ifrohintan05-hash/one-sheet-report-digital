@@ -1,0 +1,408 @@
+/* One Sheet Report Digital — PT Maximus Indo Asia
+   Web standalone tanpa build step. Semua data tersimpan di perangkat
+   (localStorage), jadi bisa diisi tanpa sinyal (mode offline).
+   Developer: Ifroh Intan Sepulau. */
+
+'use strict';
+
+var STORAGE_KEY = 'osr-digital-v1';
+
+var DEFAULT_PROFILE = {
+  nama: 'Ifroh Intan Sepulau',
+  batch: '3',
+  posisi: 'MT OJT Dept. HRGA',
+  lokasi: 'Head Office',
+  mentor: 'Handoyo, Zamrony & Wildan',
+  mentorJabatan: 'GM HRGA',
+  diketahui: 'Muhammad Nuzul',
+  diketahuiJabatan: 'Training & Dev. Dept. Head'
+};
+
+var STATUS_LABEL = {
+  draf: 'Draf',
+  menunggu: 'Menunggu Persetujuan',
+  disetujui: 'Disetujui',
+  revisi: 'Perlu Revisi'
+};
+
+/* ---------- tanggal (Senin–Jumat) ---------- */
+function parseISO(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+function toISO(d) {
+  var m = String(d.getMonth() + 1).padStart(2, '0');
+  var day = String(d.getDate()).padStart(2, '0');
+  return d.getFullYear() + '-' + m + '-' + day;
+}
+function mondayOf(d) {
+  var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  var dow = x.getDay(); // 0 Minggu, 1 Senin, ..., 6 Sabtu
+  var diff = (dow + 6) % 7; // jarak mundur ke Senin
+  x.setDate(x.getDate() - diff);
+  return x;
+}
+function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+function isWeekday(d) { var dow = d.getDay(); return dow >= 1 && dow <= 5; }
+var NAMA_HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+var NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
+  'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+function formatTanggalID(d) {
+  return NAMA_HARI[d.getDay()] + ', ' + d.getDate() + ' ' + NAMA_BULAN[d.getMonth()] + ' ' + d.getFullYear();
+}
+function formatTanggalSingkat(d) { return d.getDate() + ' ' + NAMA_BULAN[d.getMonth()] + ' ' + d.getFullYear(); }
+
+/* ---------- penyimpanan lokal (mode offline) ---------- */
+function loadData() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      var data = JSON.parse(raw);
+      if (data && data.profile && data.reports) return data;
+    }
+  } catch (e) { /* data rusak -> mulai dari awal */ }
+  return { profile: Object.assign({}, DEFAULT_PROFILE), reports: {}, pendingChanges: 0 };
+}
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  renderPending();
+}
+function markChanged() {
+  state.pendingChanges = (state.pendingChanges || 0) + 1;
+  saveData();
+}
+
+var state = loadData();
+var currentWeekStart = mondayOf(new Date()); // Senin minggu berjalan
+var editingActivityId = null;
+
+function getReport(weekISO) {
+  if (!state.reports[weekISO]) {
+    state.reports[weekISO] = {
+      weekStart: weekISO, status: 'draf',
+      activities: [], kendala: '', mentorNote: '',
+      submittedAt: null, decidedAt: null
+    };
+  }
+  return state.reports[weekISO];
+}
+
+/* ---------- render: status online/offline ---------- */
+function renderNet() {
+  var online = navigator.onLine;
+  var box = document.getElementById('netStatus');
+  box.classList.toggle('offline', !online);
+  document.getElementById('netText').textContent = online ? 'Online' : 'Offline';
+}
+function renderPending() {
+  var n = state.pendingChanges || 0;
+  var badge = document.getElementById('pendingBadge');
+  badge.hidden = n === 0;
+  badge.textContent = n + ' perubahan belum dibagikan';
+}
+window.addEventListener('online', renderNet);
+window.addEventListener('offline', renderNet);
+
+/* ---------- render: Laporan ---------- */
+function renderLaporan() {
+  var weekISO = toISO(currentWeekStart);
+  var friday = addDays(currentWeekStart, 4);
+  document.getElementById('weekLabel').textContent =
+    formatTanggalSingkat(currentWeekStart) + ' – ' + formatTanggalSingkat(friday);
+  var rep = getReport(weekISO);
+  var p = state.profile;
+
+  // Identitas
+  document.getElementById('idNama').textContent = p.nama || '—';
+  document.getElementById('idBatch').textContent = p.batch || '—';
+  document.getElementById('idPosisi').textContent = p.posisi || '—';
+  document.getElementById('idLokasi').textContent = p.lokasi || '—';
+  document.getElementById('idMentor').textContent =
+    (p.mentor || '—') + (p.mentorJabatan ? ' (' + p.mentorJabatan + ')' : '');
+
+  // Tabel kegiatan: selalu tepat 5 baris Senin–Jumat
+  var rows = '';
+  for (var i = 0; i < 5; i++) {
+    var day = addDays(currentWeekStart, i);
+    var iso = toISO(day);
+    var acts = rep.activities.filter(function (a) { return a.date === iso; });
+    var keg = acts.map(function (a) { return escapeHtml(a.kegiatan); }).join('<br>');
+    var hsl = acts.map(function (a) { return escapeHtml(a.hasil); }).join('<br>');
+    rows += '<tr><td>' + formatTanggalID(day) + '</td><td>' + (keg || '—') + '</td><td>' + (hsl || '—') + '</td></tr>';
+  }
+  document.getElementById('sheetRows').innerHTML = rows;
+
+  document.getElementById('sheetKendala').textContent = rep.kendala || '—';
+  document.getElementById('sheetMentorNote').textContent = rep.mentorNote || '—';
+  document.getElementById('sigDibuat').textContent = p.nama || '—';
+  document.getElementById('sigDibuatRole').textContent = p.posisi || '';
+  document.getElementById('sigMentor').textContent = p.mentor || '—';
+  document.getElementById('sigDiketahui').textContent = p.diketahui || '—';
+  document.getElementById('sigDiketahuiRole').textContent = p.diketahuiJabatan || '';
+
+  // Status + stempel persetujuan
+  var badge = document.getElementById('statusBadge');
+  badge.textContent = STATUS_LABEL[rep.status];
+  badge.className = 'status-badge ' + (rep.status === 'draf' ? '' : rep.status);
+  var stamp = document.getElementById('approvalStamp');
+  if (rep.decidedAt) {
+    stamp.hidden = false;
+    stamp.textContent = (rep.status === 'disetujui' ? 'Disetujui ' : 'Perlu revisi, ') +
+      formatTanggalID(parseISO(rep.decidedAt));
+  } else {
+    stamp.hidden = true;
+  }
+  document.getElementById('btnSubmit').hidden = rep.status !== 'draf';
+  document.getElementById('btnBackToDraft').hidden = rep.status === 'draf';
+  document.getElementById('btnApprove').disabled = rep.status !== 'menunggu';
+  document.getElementById('btnRevise').disabled = rep.status !== 'menunggu';
+
+  // Form kegiatan: kunci tanggal ke Senin–Jumat minggu ini
+  var dateInput = document.getElementById('actDate');
+  dateInput.min = weekISO;
+  dateInput.max = toISO(friday);
+  if (!dateInput.value) dateInput.value = weekISO;
+  document.getElementById('kendalaInput').value = rep.kendala || '';
+  document.getElementById('mentorNoteInput').value = rep.mentorNote || '';
+
+  // Daftar kegiatan
+  var list = document.getElementById('activityList');
+  var sorted = rep.activities.slice().sort(function (a, b) {
+    return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+  });
+  if (!sorted.length) {
+    list.innerHTML = '<li>Belum ada kegiatan minggu ini.</li>';
+  } else {
+    list.innerHTML = '';
+    sorted.forEach(function (a) {
+      var li = document.createElement('li');
+      var d = document.createElement('span'); d.className = 'date';
+      d.textContent = formatTanggalID(parseISO(a.date));
+      var g = document.createElement('span'); g.className = 'grow';
+      g.innerHTML = '<strong>' + escapeHtml(a.kegiatan) + '</strong><br>' + escapeHtml(a.hasil);
+      var eb = document.createElement('button'); eb.type = 'button'; eb.className = 'btn'; eb.textContent = 'Ubah';
+      eb.onclick = function () { startEditActivity(a.id); };
+      var db = document.createElement('button'); db.type = 'button'; db.className = 'btn'; db.textContent = 'Hapus';
+      db.onclick = function () { deleteActivity(a.id); };
+      li.appendChild(d); li.appendChild(g); li.appendChild(eb); li.appendChild(db);
+      list.appendChild(li);
+    });
+  }
+}
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+/* ---------- kegiatan: tambah / ubah / hapus ---------- */
+function startEditActivity(id) {
+  var rep = getReport(toISO(currentWeekStart));
+  var a = rep.activities.find(function (x) { return x.id === id; });
+  if (!a) return;
+  editingActivityId = id;
+  document.getElementById('actDate').value = a.date;
+  document.getElementById('actKegiatan').value = a.kegiatan;
+  document.getElementById('actHasil').value = a.hasil;
+  document.getElementById('actSubmitBtn').textContent = 'Simpan Perubahan';
+  document.getElementById('actCancelEdit').hidden = false;
+  document.getElementById('activityForm').scrollIntoView({ behavior: 'smooth' });
+}
+function deleteActivity(id) {
+  var rep = getReport(toISO(currentWeekStart));
+  rep.activities = rep.activities.filter(function (a) { return a.id !== id; });
+  markChanged();
+  renderLaporan(); renderRekap();
+}
+document.getElementById('activityForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var err = document.getElementById('actError');
+  var dateVal = document.getElementById('actDate').value;
+  var kegiatan = document.getElementById('actKegiatan').value.trim();
+  var hasil = document.getElementById('actHasil').value.trim();
+  if (!dateVal || !kegiatan || !hasil) {
+    err.textContent = 'Tanggal, aktivitas, dan hasil wajib diisi.';
+    err.hidden = false; return;
+  }
+  var d = parseISO(dateVal);
+  var weekISO = toISO(currentWeekStart);
+  var fridayISO = toISO(addDays(currentWeekStart, 4));
+  if (!isWeekday(d) || dateVal < weekISO || dateVal > fridayISO) {
+    err.textContent = 'Tanggal kegiatan harus hari Senin–Jumat pada minggu laporan ini. Sabtu dan Minggu tidak bisa dipilih.';
+    err.hidden = false; return;
+  }
+  err.hidden = true;
+  var rep = getReport(weekISO);
+  if (editingActivityId) {
+    var a = rep.activities.find(function (x) { return x.id === editingActivityId; });
+    if (a) { a.date = dateVal; a.kegiatan = kegiatan; a.hasil = hasil; }
+    editingActivityId = null;
+    document.getElementById('actSubmitBtn').textContent = 'Tambah Kegiatan';
+    document.getElementById('actCancelEdit').hidden = true;
+  } else {
+    rep.activities.push({
+      id: 'a' + Date.now().toString(36) + Math.floor(Math.random() * 1000),
+      date: dateVal, kegiatan: kegiatan, hasil: hasil
+    });
+  }
+  e.target.reset();
+  document.getElementById('actDate').value = weekISO;
+  markChanged();
+  renderLaporan(); renderRekap();
+});
+document.getElementById('actCancelEdit').addEventListener('click', function () {
+  editingActivityId = null;
+  document.getElementById('activityForm').reset();
+  document.getElementById('actDate').value = toISO(currentWeekStart);
+  document.getElementById('actSubmitBtn').textContent = 'Tambah Kegiatan';
+  this.hidden = true;
+  document.getElementById('actError').hidden = true;
+});
+
+/* ---------- kendala & catatan mentor ---------- */
+document.getElementById('btnSaveKendala').addEventListener('click', function () {
+  var rep = getReport(toISO(currentWeekStart));
+  rep.kendala = document.getElementById('kendalaInput').value.trim();
+  markChanged(); renderLaporan();
+  alert('Kendala tersimpan di perangkat.');
+});
+document.getElementById('btnSaveMentorNote').addEventListener('click', function () {
+  var rep = getReport(toISO(currentWeekStart));
+  rep.mentorNote = document.getElementById('mentorNoteInput').value.trim();
+  markChanged(); renderLaporan(); renderRekap();
+  alert('Catatan Mentor tersimpan di perangkat.');
+});
+
+/* ---------- alur persetujuan ---------- */
+function setStatus(status) {
+  var rep = getReport(toISO(currentWeekStart));
+  rep.status = status;
+  rep.mentorNote = document.getElementById('mentorNoteInput').value.trim();
+  if (status === 'menunggu') rep.submittedAt = toISO(new Date());
+  if (status === 'disetujui' || status === 'revisi') rep.decidedAt = toISO(new Date());
+  if (status === 'draf') { rep.submittedAt = null; rep.decidedAt = null; }
+  markChanged();
+  renderLaporan(); renderRekap();
+}
+document.getElementById('btnSubmit').addEventListener('click', function () { setStatus('menunggu'); });
+document.getElementById('btnBackToDraft').addEventListener('click', function () { setStatus('draf'); });
+document.getElementById('btnApprove').addEventListener('click', function () { setStatus('disetujui'); });
+document.getElementById('btnRevise').addEventListener('click', function () { setStatus('revisi'); });
+document.getElementById('btnPrint').addEventListener('click', function () { window.print(); });
+
+/* ---------- navigasi minggu ---------- */
+document.getElementById('prevWeek').addEventListener('click', function () {
+  currentWeekStart = addDays(currentWeekStart, -7); renderLaporan();
+});
+document.getElementById('nextWeek').addEventListener('click', function () {
+  currentWeekStart = addDays(currentWeekStart, 7); renderLaporan();
+});
+
+/* ---------- Rekap ---------- */
+function renderRekap() {
+  var keys = Object.keys(state.reports).sort();
+  var tbody = document.getElementById('rekapRows');
+  if (!keys.length) {
+    tbody.innerHTML = '<tr><td colspan="5">Belum ada laporan.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = '';
+  keys.forEach(function (k) {
+    var rep = state.reports[k];
+    var start = parseISO(k);
+    var end = addDays(start, 4);
+    var tr = document.createElement('tr');
+    var tdW = document.createElement('td');
+    tdW.textContent = formatTanggalSingkat(start) + ' – ' + formatTanggalSingkat(end);
+    var tdS = document.createElement('td'); tdS.textContent = STATUS_LABEL[rep.status];
+    var tdA = document.createElement('td'); tdA.textContent = rep.activities.length + ' kegiatan';
+    var tdN = document.createElement('td');
+    tdN.textContent = rep.mentorNote ? 'ada catatan mentor' : '—';
+    var tdB = document.createElement('td');
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn'; btn.textContent = 'Lihat';
+    btn.onclick = function () {
+      currentWeekStart = start;
+      switchTab('laporan'); renderLaporan();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    tdB.appendChild(btn);
+    tr.appendChild(tdW); tr.appendChild(tdS); tr.appendChild(tdA); tr.appendChild(tdN); tr.appendChild(tdB);
+    tbody.appendChild(tr);
+  });
+}
+document.getElementById('btnExportJson').addEventListener('click', function () {
+  var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'one-sheet-report-' + toISO(new Date()) + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+document.getElementById('importJsonInput').addEventListener('change', function (e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    try {
+      var data = JSON.parse(reader.result);
+      if (!data || !data.profile || !data.reports) throw new Error('format tidak dikenal');
+      state = data;
+      state.pendingChanges = state.pendingChanges || 0;
+      saveData(); renderAll();
+      alert('Data berhasil diimpor.');
+    } catch (err) { alert('Gagal mengimpor: file JSON tidak valid.'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+document.getElementById('btnMarkShared').addEventListener('click', function () {
+  state.pendingChanges = 0;
+  saveData();
+  alert('Penghitung perubahan belum dibagikan diatur ulang.');
+});
+
+/* ---------- Profil ---------- */
+function renderProfil() {
+  var p = state.profile;
+  document.getElementById('pfNama').value = p.nama || '';
+  document.getElementById('pfBatch').value = p.batch || '';
+  document.getElementById('pfPosisi').value = p.posisi || '';
+  document.getElementById('pfLokasi').value = p.lokasi || '';
+  document.getElementById('pfMentor').value = p.mentor || '';
+  document.getElementById('pfMentorJabatan').value = p.mentorJabatan || '';
+  document.getElementById('pfDiketahui').value = p.diketahui || '';
+  document.getElementById('pfDiketahuiJabatan').value = p.diketahuiJabatan || '';
+}
+document.getElementById('profileForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+  state.profile = {
+    nama: document.getElementById('pfNama').value.trim(),
+    batch: document.getElementById('pfBatch').value.trim(),
+    posisi: document.getElementById('pfPosisi').value.trim(),
+    lokasi: document.getElementById('pfLokasi').value.trim(),
+    mentor: document.getElementById('pfMentor').value.trim(),
+    mentorJabatan: document.getElementById('pfMentorJabatan').value.trim(),
+    diketahui: document.getElementById('pfDiketahui').value.trim(),
+    diketahuiJabatan: document.getElementById('pfDiketahuiJabatan').value.trim()
+  };
+  markChanged();
+  renderLaporan();
+  alert('Profil tersimpan.');
+});
+
+/* ---------- tab & init ---------- */
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(function (b) {
+    b.classList.toggle('active', b.dataset.tab === name);
+  });
+  document.querySelectorAll('.tab-panel').forEach(function (s) {
+    s.hidden = s.id !== 'tab-' + name;
+  });
+  if (name === 'rekap') renderRekap();
+  if (name === 'profil') renderProfil();
+}
+document.querySelectorAll('.tab').forEach(function (b) {
+  b.addEventListener('click', function () { switchTab(b.dataset.tab); });
+});
+function renderAll() { renderLaporan(); renderRekap(); renderProfil(); }
+renderNet();
+renderPending();
+renderAll();
