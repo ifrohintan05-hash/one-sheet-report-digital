@@ -149,7 +149,6 @@ function renderLaporan() {
   } else {
     stamp.hidden = true;
   }
-  document.getElementById('btnSubmit').hidden = rep.status !== 'draf';
   document.getElementById('btnBackToDraft').hidden = rep.status === 'draf';
   document.getElementById('btnApprove').disabled = rep.status !== 'menunggu';
   document.getElementById('btnRevise').disabled = rep.status !== 'menunggu';
@@ -282,7 +281,6 @@ function setStatus(status) {
   markChanged();
   renderLaporan(); renderRekap();
 }
-document.getElementById('btnSubmit').addEventListener('click', function () { setStatus('menunggu'); });
 document.getElementById('btnBackToDraft').addEventListener('click', function () { setStatus('draf'); });
 document.getElementById('btnApprove').addEventListener('click', function () { setStatus('disetujui'); });
 document.getElementById('btnRevise').addEventListener('click', function () { setStatus('revisi'); });

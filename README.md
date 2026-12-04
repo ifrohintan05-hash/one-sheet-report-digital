@@ -64,8 +64,9 @@ Cloudflare Pages di bawah. Tidak ada build step dan tidak ada dependensi.
 1. Isi **Profil** dulu (sudah terisi awal).
 2. Di **Laporan**, pilih minggu, tambah kegiatan per hari Senin–Jumat,
    isi Kendala bila ada.
-3. Tekan **Kirim ke Mentor**. Mentor mengisi Catatan Mentor lalu
-   **Setujui Laporan** atau **Minta Revisi**.
+3. Kegiatan tersimpan otomatis di perangkat. Untuk membagikan laporan
+   ke mentor, gunakan **Ekspor JSON** di Rekap atau **Tampilan Cetak**
+   untuk PDF/hardcopy (tombol Kirim ke Mentor sudah dihapus).
 4. **Tampilan Cetak** untuk PDF/hardcopy; **Rekap** untuk melihat semua
    minggu dan mengekspor JSON.
 
