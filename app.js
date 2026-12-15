@@ -123,8 +123,8 @@ function renderLaporan() {
     var day = addDays(currentWeekStart, i);
     var iso = toISO(day);
     var acts = rep.activities.filter(function (a) { return a.date === iso; });
-    var keg = acts.map(function (a) { return escapeHtml(a.kegiatan); }).join('<br>');
-    var hsl = acts.map(function (a) { return escapeHtml(a.hasil); }).join('<br>');
+    var keg = acts.map(function (a) { return '• ' + escapeHtml(a.kegiatan); }).join('<br>');
+    var hsl = acts.map(function (a) { return '• ' + escapeHtml(a.hasil); }).join('<br>');
     rows += '<tr><td>' + formatTanggalID(day) + '</td><td>' + (keg || '—') + '</td><td>' + (hsl || '—') + '</td></tr>';
   }
   document.getElementById('sheetRows').innerHTML = rows;
