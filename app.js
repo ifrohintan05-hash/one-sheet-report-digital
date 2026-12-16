@@ -129,8 +129,8 @@ function renderLaporan() {
   }
   document.getElementById('sheetRows').innerHTML = rows;
 
-  document.getElementById('sheetKendala').textContent = rep.kendala || '—';
-  document.getElementById('sheetMentorNote').textContent = rep.mentorNote || '—';
+  document.getElementById('sheetKendala').textContent = rep.kendala || '';
+  document.getElementById('sheetMentorNote').textContent = rep.mentorNote || '';
   document.getElementById('sigDibuat').textContent = p.nama || '—';
   document.getElementById('sigDibuatRole').textContent = p.posisi || '';
   document.getElementById('sigMentor').textContent = p.mentor || '—';
