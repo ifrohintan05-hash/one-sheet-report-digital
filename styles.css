@@ -94,7 +94,8 @@ main { max-width: 960px; margin: 0 auto; padding: 20px; }
 #sheetMentorNote { min-height: 88px; }
 .signatures { display: flex; justify-content: space-between; gap: 12px; margin-top: 26px; text-align: center; flex-wrap: wrap; }
 .sig { flex: 1; min-width: 180px; }
-.sig-name { font-weight: 700; margin-top: 44px; border-top: 1px solid #555; padding-top: 4px; }
+/* Ruang tanda tangan dibuat lega untuk tanda tangan basah setelah dicetak */
+.sig-name { font-weight: 700; margin-top: 92px; border-top: 1px solid #555; padding-top: 4px; }
 .sig-role { color: var(--muted); font-size: 0.9rem; margin: 0; }
 .sheet-foot { text-align: center; color: var(--muted); font-size: 0.85rem; margin-top: 20px; }
 
