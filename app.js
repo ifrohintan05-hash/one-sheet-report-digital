@@ -8,12 +8,12 @@
 var STORAGE_KEY = 'osr-digital-v1';
 
 var DEFAULT_PROFILE = {
-  nama: '',
+  nama: 'Ifroh Intan Sepulau',
   batch: '3',
-  posisi: '',
-  lokasi: '',
-  mentor: '',
-  mentorJabatan: '',
+  posisi: 'MT OJT Dept. HRGA',
+  lokasi: 'Head Office',
+  mentor: 'Handoyo, Zamrony & Wildan',
+  mentorJabatan: 'GM HRGA',
   diketahui: 'Muhammad Nuzul',
   diketahuiJabatan: 'Training & Dev. Dept. Head'
 };
@@ -70,7 +70,11 @@ function markChanged() {
 }
 
 var state = loadData();
+/* Rekapan mulai Desember 2026 saja: minggu pertama 30 Nov–4 Des 2026.
+   Navigasi minggu sebelumnya berhenti di sini, tidak bablas ke bulan sebelumnya. */
+var AWAL_REKAP = '2026-11-30';
 var currentWeekStart = mondayOf(new Date()); // Senin minggu berjalan
+if (toISO(currentWeekStart) < AWAL_REKAP) currentWeekStart = parseISO(AWAL_REKAP);
 var editingActivityId = null;
 
 function getReport(weekISO) {
@@ -106,6 +110,7 @@ function renderLaporan() {
   var friday = addDays(currentWeekStart, 4);
   document.getElementById('weekLabel').textContent =
     formatTanggalSingkat(currentWeekStart) + ' – ' + formatTanggalSingkat(friday);
+  document.getElementById('prevWeek').disabled = weekISO <= AWAL_REKAP;
   var rep = getReport(weekISO);
   var p = state.profile;
 
@@ -288,6 +293,7 @@ document.getElementById('btnPrint').addEventListener('click', function () { wind
 
 /* ---------- navigasi minggu ---------- */
 document.getElementById('prevWeek').addEventListener('click', function () {
+  if (toISO(currentWeekStart) <= AWAL_REKAP) return; // berhenti di Desember, tidak bablas
   currentWeekStart = addDays(currentWeekStart, -7); renderLaporan();
 });
 document.getElementById('nextWeek').addEventListener('click', function () {
@@ -296,10 +302,10 @@ document.getElementById('nextWeek').addEventListener('click', function () {
 
 /* ---------- Rekap ---------- */
 function renderRekap() {
-  var keys = Object.keys(state.reports).sort();
+  var keys = Object.keys(state.reports).sort().filter(function (k) { return k >= AWAL_REKAP; });
   var tbody = document.getElementById('rekapRows');
   if (!keys.length) {
-    tbody.innerHTML = '<tr><td colspan="5">Belum ada laporan.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5">Belum ada laporan mulai Desember 2026.</td></tr>';
     return;
   }
   tbody.innerHTML = '';
