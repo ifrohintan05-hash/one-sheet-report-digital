@@ -15,7 +15,7 @@ var DEFAULT_PROFILE = {
   mentor: 'Handoyo, Zamrony & Wildan',
   mentorJabatan: 'GM HRGA',
   diketahui: 'Muhammad Nuzul',
-  diketahuiJabatan: 'Service Dev. Dept. Head'
+  diketahuiJabatan: 'Training & Dev. Dept. Head'
 };
 
 var STATUS_LABEL = {
@@ -316,6 +316,8 @@ document.getElementById('btnBackToDraft').addEventListener('click', function () 
 document.getElementById('btnApprove').addEventListener('click', function () { setStatus('disetujui'); });
 document.getElementById('btnRevise').addEventListener('click', function () { setStatus('revisi'); });
 document.getElementById('btnPrint').addEventListener('click', function () { window.print(); });
+var konfirmasiSelesai = false;
+var konfirmasiTimer = null;
 document.getElementById('btnMarkDone').addEventListener('click', function () {
   var rep = getReport(toISO(currentWeekStart));
   var hariTerisi = {};
@@ -324,13 +326,30 @@ document.getElementById('btnMarkDone').addEventListener('click', function () {
     alert('Belum bisa ditandai selesai: Senin–Jumat harus terisi semua dulu.');
     return;
   }
-  if (!confirm('Tandai laporan minggu ini selesai dan simpan permanen?\n\nKegiatan dan Kendala akan terkunci total dan tidak bisa diubah lagi. Catatan Mentor tetap bisa diisi mentor.')) return;
+  var btn = document.getElementById('btnMarkDone');
+  if (!konfirmasiSelesai) {
+    // Konfirmasi dua langkah di dalam halaman (bukan dialog bawaan browser):
+    // klik pertama mengubah tombol jadi peringatan, klik kedua mengunci total.
+    konfirmasiSelesai = true;
+    btn.textContent = 'Yakin? Klik lagi — terkunci total';
+    document.getElementById('weekProgress').textContent =
+      'Kegiatan & Kendala akan terkunci total dan tidak bisa diubah lagi. Catatan Mentor tetap bisa diisi mentor.';
+    clearTimeout(konfirmasiTimer);
+    konfirmasiTimer = setTimeout(function () {
+      konfirmasiSelesai = false;
+      btn.textContent = 'Tandai Selesai';
+      renderLaporan();
+    }, 6000);
+    return;
+  }
+  clearTimeout(konfirmasiTimer);
+  konfirmasiSelesai = false;
+  btn.textContent = 'Tandai Selesai';
   rep.status = 'selesai';
   rep.savedPermanentlyAt = toISO(new Date());
   editingActivityId = null;
   markChanged();
   renderLaporan(); renderRekap();
-  alert('Laporan minggu ini selesai dan tersimpan permanen di perangkat.');
 });
 
 /* ---------- navigasi minggu ---------- */
