@@ -90,6 +90,8 @@ main { max-width: 960px; margin: 0 auto; padding: 20px; }
 .col-date { width: 150px; }
 .sheet-field { border: 1px solid #999; padding: 10px 12px; margin-bottom: 14px; }
 .sheet-field p { margin: 6px 0 0; white-space: pre-wrap; }
+/* Ruang kosong Catatan Mentor untuk ditulis tangan mentor setelah dicetak */
+#sheetMentorNote { min-height: 88px; }
 .signatures { display: flex; justify-content: space-between; gap: 12px; margin-top: 26px; text-align: center; flex-wrap: wrap; }
 .sig { flex: 1; min-width: 180px; }
 .sig-name { font-weight: 700; margin-top: 44px; border-top: 1px solid #555; padding-top: 4px; }
@@ -123,6 +125,8 @@ label input, label textarea, textarea, input[type="date"], input[type="text"] {
   .app-header, .tabs, .week-nav, .status-row, .card, .app-footer, .hint { display: none !important; }
   main { max-width: none; padding: 0; }
   .sheet { border: none; box-shadow: none; margin: 0; padding: 0; }
+  /* Saat dicetak, ruang Catatan Mentor dibuat lebih lega untuk tulisan tangan */
+  #sheetMentorNote { min-height: 110px; }
 }
 @media (max-width: 640px) {
   .sheet { padding: 16px; }
