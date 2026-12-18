@@ -120,9 +120,11 @@ label input, label textarea, textarea, input[type="date"], input[type="text"] {
 .app-footer p { margin: 2px 0; }
 
 /* Tampilan Cetak: hanya lembarnya saja */
+/* Margin halaman 0 supaya browser tidak menambahkan jam/tanggal, judul, dan URL di kertas */
+@page { margin: 0; }
 @media print {
-  body { background: #fff; }
-  .app-header, .tabs, .week-nav, .status-row, .card, .app-footer, .hint { display: none !important; }
+  body { background: #fff; margin: 0; padding: 12mm; }
+  .app-header, .tabs, .week-nav, .status-row, .card, .app-footer, .hint, .sheet-foot { display: none !important; }
   main { max-width: none; padding: 0; }
   .sheet { border: none; box-shadow: none; margin: 0; padding: 0; }
   /* Saat dicetak, ruang Catatan Mentor dibuat lebih lega untuk tulisan tangan */
