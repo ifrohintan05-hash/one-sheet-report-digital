@@ -61,7 +61,7 @@ main { max-width: 960px; margin: 0 auto; padding: 20px; }
 .spacer { flex: 1; }
 .status-badge { padding: 3px 10px; border-radius: 999px; background: #e3e8ee; }
 .status-badge.menunggu { background: #fff3cd; color: var(--amber); }
-.status-badge.disetujui { background: #d9f2df; color: var(--green); }
+.status-badge.disetujui, .status-badge.selesai { background: #d9f2df; color: var(--green); }
 .status-badge.revisi { background: #fde8e6; color: var(--red); }
 .approval-stamp { color: var(--green); font-size: 0.9rem; }
 .btn {

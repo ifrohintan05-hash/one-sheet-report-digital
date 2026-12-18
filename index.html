@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>One Sheet Report Digital — PT Maximus Indo Asia</title>
-<link rel="stylesheet" href="styles.css?v=20261218-ttd">
+<link rel="stylesheet" href="styles.css?v=20261218-selesai">
 </head>
 <body>
 <header class="app-header">
@@ -36,7 +36,9 @@
     <div class="status-row">
       <span>Status laporan: <strong id="statusBadge" class="status-badge">Draf</strong></span>
       <span id="approvalStamp" class="approval-stamp" hidden></span>
+      <span id="weekProgress" class="hint"></span>
       <span class="spacer"></span>
+      <button id="btnMarkDone" type="button" class="btn primary" disabled>Tandai Selesai</button>
       <button id="btnBackToDraft" type="button" class="btn" hidden>Tarik ke Draf</button>
       <button id="btnPrint" type="button" class="btn">Tampilan Cetak / PDF</button>
     </div>
@@ -176,6 +178,6 @@
   <p>Dikembangkan oleh Ifroh Intan Sepulau</p>
 </footer>
 
-<script src="app.js?v=20261218-rekap-des"></script>
+<script src="app.js?v=20261218-selesai"></script>
 </body>
 </html>

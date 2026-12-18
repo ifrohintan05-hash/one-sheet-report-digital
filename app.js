@@ -22,7 +22,8 @@ var STATUS_LABEL = {
   draf: 'Draf',
   menunggu: 'Menunggu Persetujuan',
   disetujui: 'Disetujui',
-  revisi: 'Perlu Revisi'
+  revisi: 'Perlu Revisi',
+  selesai: 'Selesai (Tersimpan Permanen)'
 };
 
 /* ---------- tanggal (Senin–Jumat) ---------- */
@@ -144,19 +145,38 @@ function renderLaporan() {
 
   // Status + stempel persetujuan
   var badge = document.getElementById('statusBadge');
-  badge.textContent = STATUS_LABEL[rep.status];
+  badge.textContent = STATUS_LABEL[rep.status] || rep.status;
   badge.className = 'status-badge ' + (rep.status === 'draf' ? '' : rep.status);
   var stamp = document.getElementById('approvalStamp');
-  if (rep.decidedAt) {
+  if (rep.status === 'selesai' && rep.savedPermanentlyAt) {
+    stamp.hidden = false;
+    stamp.textContent = 'Tersimpan permanen ' + formatTanggalID(parseISO(rep.savedPermanentlyAt));
+  } else if (rep.decidedAt) {
     stamp.hidden = false;
     stamp.textContent = (rep.status === 'disetujui' ? 'Disetujui ' : 'Perlu revisi, ') +
       formatTanggalID(parseISO(rep.decidedAt));
   } else {
     stamp.hidden = true;
   }
-  document.getElementById('btnBackToDraft').hidden = rep.status === 'draf';
+  // Tandai Selesai: hanya bila Senin–Jumat semuanya sudah ada kegiatan.
+  // Setelah selesai, kegiatan & kendala terkunci total (tidak bisa dibuka lagi);
+  // Catatan Mentor tetap bisa diisi mentor.
+  var hariTerisi = {};
+  rep.activities.forEach(function (a) { hariTerisi[a.date] = true; });
+  var jumlahHariTerisi = Object.keys(hariTerisi).length;
+  var terkunci = rep.status === 'selesai';
+  document.getElementById('weekProgress').textContent = terkunci
+    ? 'Kegiatan & Kendala terkunci.'
+    : 'Terisi ' + jumlahHariTerisi + ' dari 5 hari.';
+  var btnMarkDone = document.getElementById('btnMarkDone');
+  btnMarkDone.hidden = terkunci;
+  btnMarkDone.disabled = jumlahHariTerisi < 5;
+  document.getElementById('btnBackToDraft').hidden = rep.status === 'draf' || terkunci;
   document.getElementById('btnApprove').disabled = rep.status !== 'menunggu';
   document.getElementById('btnRevise').disabled = rep.status !== 'menunggu';
+  ['actDate', 'actKegiatan', 'actHasil', 'actSubmitBtn', 'kendalaInput', 'btnSaveKendala'].forEach(function (id) {
+    document.getElementById(id).disabled = terkunci;
+  });
 
   // Form kegiatan: kunci tanggal ke Senin–Jumat minggu ini
   var dateInput = document.getElementById('actDate');
@@ -182,8 +202,10 @@ function renderLaporan() {
       var g = document.createElement('span'); g.className = 'grow';
       g.innerHTML = '<strong>' + escapeHtml(a.kegiatan) + '</strong>' + (a.hasil ? '<br>' + escapeHtml(a.hasil) : '');
       var eb = document.createElement('button'); eb.type = 'button'; eb.className = 'btn'; eb.textContent = 'Ubah';
+      eb.disabled = terkunci;
       eb.onclick = function () { startEditActivity(a.id); };
       var db = document.createElement('button'); db.type = 'button'; db.className = 'btn'; db.textContent = 'Hapus';
+      db.disabled = terkunci;
       db.onclick = function () { deleteActivity(a.id); };
       li.appendChild(d); li.appendChild(g); li.appendChild(eb); li.appendChild(db);
       list.appendChild(li);
@@ -200,6 +222,7 @@ function escapeHtml(s) {
 /* ---------- kegiatan: tambah / ubah / hapus ---------- */
 function startEditActivity(id) {
   var rep = getReport(toISO(currentWeekStart));
+  if (rep.status === 'selesai') return;
   var a = rep.activities.find(function (x) { return x.id === id; });
   if (!a) return;
   editingActivityId = id;
@@ -212,12 +235,14 @@ function startEditActivity(id) {
 }
 function deleteActivity(id) {
   var rep = getReport(toISO(currentWeekStart));
+  if (rep.status === 'selesai') return;
   rep.activities = rep.activities.filter(function (a) { return a.id !== id; });
   markChanged();
   renderLaporan(); renderRekap();
 }
 document.getElementById('activityForm').addEventListener('submit', function (e) {
   e.preventDefault();
+  if (getReport(toISO(currentWeekStart)).status === 'selesai') return;
   var err = document.getElementById('actError');
   var dateVal = document.getElementById('actDate').value;
   var kegiatan = document.getElementById('actKegiatan').value.trim();
@@ -264,6 +289,7 @@ document.getElementById('actCancelEdit').addEventListener('click', function () {
 /* ---------- kendala & catatan mentor ---------- */
 document.getElementById('btnSaveKendala').addEventListener('click', function () {
   var rep = getReport(toISO(currentWeekStart));
+  if (rep.status === 'selesai') return;
   rep.kendala = document.getElementById('kendalaInput').value.trim();
   markChanged(); renderLaporan();
   alert('Kendala tersimpan di perangkat.');
@@ -282,7 +308,7 @@ function setStatus(status) {
   rep.mentorNote = document.getElementById('mentorNoteInput').value.trim();
   if (status === 'menunggu') rep.submittedAt = toISO(new Date());
   if (status === 'disetujui' || status === 'revisi') rep.decidedAt = toISO(new Date());
-  if (status === 'draf') { rep.submittedAt = null; rep.decidedAt = null; }
+  if (status === 'draf') { rep.submittedAt = null; rep.decidedAt = null; rep.savedPermanentlyAt = null; }
   markChanged();
   renderLaporan(); renderRekap();
 }
@@ -290,6 +316,22 @@ document.getElementById('btnBackToDraft').addEventListener('click', function () 
 document.getElementById('btnApprove').addEventListener('click', function () { setStatus('disetujui'); });
 document.getElementById('btnRevise').addEventListener('click', function () { setStatus('revisi'); });
 document.getElementById('btnPrint').addEventListener('click', function () { window.print(); });
+document.getElementById('btnMarkDone').addEventListener('click', function () {
+  var rep = getReport(toISO(currentWeekStart));
+  var hariTerisi = {};
+  rep.activities.forEach(function (a) { hariTerisi[a.date] = true; });
+  if (Object.keys(hariTerisi).length < 5) {
+    alert('Belum bisa ditandai selesai: Senin–Jumat harus terisi semua dulu.');
+    return;
+  }
+  if (!confirm('Tandai laporan minggu ini selesai dan simpan permanen?\n\nKegiatan dan Kendala akan terkunci total dan tidak bisa diubah lagi. Catatan Mentor tetap bisa diisi mentor.')) return;
+  rep.status = 'selesai';
+  rep.savedPermanentlyAt = toISO(new Date());
+  editingActivityId = null;
+  markChanged();
+  renderLaporan(); renderRekap();
+  alert('Laporan minggu ini selesai dan tersimpan permanen di perangkat.');
+});
 
 /* ---------- navigasi minggu ---------- */
 document.getElementById('prevWeek').addEventListener('click', function () {
