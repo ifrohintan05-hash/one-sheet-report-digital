@@ -15,7 +15,7 @@ var DEFAULT_PROFILE = {
   mentor: 'Handoyo, Zamrony & Wildan',
   mentorJabatan: 'GM HRGA',
   diketahui: 'Muhammad Nuzul',
-  diketahuiJabatan: 'Training & Dev. Dept. Head'
+  diketahuiJabatan: 'Service Dev. Dept. Head'
 };
 
 var STATUS_LABEL = {
