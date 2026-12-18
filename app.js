@@ -8,12 +8,12 @@
 var STORAGE_KEY = 'osr-digital-v1';
 
 var DEFAULT_PROFILE = {
-  nama: 'Ifroh Intan Sepulau',
+  nama: '',
   batch: '3',
-  posisi: 'MT OJT Dept. HRGA',
-  lokasi: 'Head Office',
-  mentor: 'Handoyo, Zamrony & Wildan',
-  mentorJabatan: 'GM HRGA',
+  posisi: '',
+  lokasi: '',
+  mentor: '',
+  mentorJabatan: '',
   diketahui: 'Muhammad Nuzul',
   diketahuiJabatan: 'Training & Dev. Dept. Head'
 };
