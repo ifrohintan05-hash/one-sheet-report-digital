@@ -124,7 +124,7 @@ function renderLaporan() {
     var iso = toISO(day);
     var acts = rep.activities.filter(function (a) { return a.date === iso; });
     var keg = acts.map(function (a) { return '• ' + escapeHtml(a.kegiatan); }).join('<br>');
-    var hsl = acts.map(function (a) { return '• ' + escapeHtml(a.hasil); }).join('<br>');
+    var hsl = acts.map(function (a) { return a.hasil ? '• ' + escapeHtml(a.hasil) : '&nbsp;'; }).join('<br>');
     rows += '<tr><td>' + formatTanggalID(day) + '</td><td>' + (keg || '—') + '</td><td>' + (hsl || '—') + '</td></tr>';
   }
   document.getElementById('sheetRows').innerHTML = rows;
@@ -175,7 +175,7 @@ function renderLaporan() {
       var d = document.createElement('span'); d.className = 'date';
       d.textContent = formatTanggalID(parseISO(a.date));
       var g = document.createElement('span'); g.className = 'grow';
-      g.innerHTML = '<strong>' + escapeHtml(a.kegiatan) + '</strong><br>' + escapeHtml(a.hasil);
+      g.innerHTML = '<strong>' + escapeHtml(a.kegiatan) + '</strong>' + (a.hasil ? '<br>' + escapeHtml(a.hasil) : '');
       var eb = document.createElement('button'); eb.type = 'button'; eb.className = 'btn'; eb.textContent = 'Ubah';
       eb.onclick = function () { startEditActivity(a.id); };
       var db = document.createElement('button'); db.type = 'button'; db.className = 'btn'; db.textContent = 'Hapus';
@@ -217,8 +217,8 @@ document.getElementById('activityForm').addEventListener('submit', function (e) 
   var dateVal = document.getElementById('actDate').value;
   var kegiatan = document.getElementById('actKegiatan').value.trim();
   var hasil = document.getElementById('actHasil').value.trim();
-  if (!dateVal || !kegiatan || !hasil) {
-    err.textContent = 'Tanggal, aktivitas, dan hasil wajib diisi.';
+  if (!dateVal || !kegiatan) {
+    err.textContent = 'Tanggal dan aktivitas wajib diisi. Hasil boleh kosong.';
     err.hidden = false; return;
   }
   var d = parseISO(dateVal);
