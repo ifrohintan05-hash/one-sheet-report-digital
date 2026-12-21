@@ -16,8 +16,8 @@ Batch 3, Dept. HRGA, Head Office, PT Maximus Indo Asia.
 - **Perminggu, Senin–Minggu** — satu laporan untuk satu minggu. Sabtu dan
   Minggu bisa diisi juga (anak cabang kadang masih berkegiatan di hari itu).
   Navigasi antar-minggu, pemilih tanggal kegiatan dikunci Senin–Minggu minggu
-  itu, lembar dan Tampilan Cetak selalu menampilkan tepat 7 baris Senin–Minggu
-  (hari kosong tampil `—`). Tombol **Tandai Selesai** (simpan permanen, kunci
+  itu, lembar dan Tampilan Cetak menampilkan 5 baris Senin–Jumat (hari
+  kosong tampil `—`); baris Sabtu/Minggu hanya tampil kalau diisi. Tombol **Tandai Selesai** (simpan permanen, kunci
   total) aktif bila Senin–Jumat sudah terisi semua; Sabtu–Minggu opsional dan
   tidak menggantikan hari wajib.
 - **Kegiatan** bisa ditambah, diubah, dan dihapus per hari. Isi kolom Hasil

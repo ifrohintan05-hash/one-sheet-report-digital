@@ -135,13 +135,15 @@ function renderLaporan() {
   document.getElementById('idMentor').textContent =
     (p.mentor || '—') + (p.mentorJabatan ? ' (' + p.mentorJabatan + ')' : '');
 
-  // Tabel kegiatan: selalu tepat 7 baris Senin–Minggu
-  // (anak cabang yang Sabtu/Minggu masih berkegiatan bisa mengisi).
+  // Tabel kegiatan: Senin–Jumat selalu tampil; Sabtu–Minggu hanya tampil
+  // kalau diisi (anak cabang yang weekend masih berkegiatan bisa mengisi,
+  // lembar yang weekend-nya kosong tidak makin panjang).
   var rows = '';
   for (var i = 0; i < 7; i++) {
     var day = addDays(currentWeekStart, i);
     var iso = toISO(day);
     var acts = rep.activities.filter(function (a) { return a.date === iso; });
+    if (i >= 5 && !acts.length) continue;
     var keg = acts.map(function (a) { return '• ' + escapeHtml(a.kegiatan); }).join('<br>');
     var hsl = acts.map(function (a) { return a.hasil ? '• ' + escapeHtml(a.hasil) : '&nbsp;'; }).join('<br>');
     rows += '<tr><td>' + formatTanggalID(day) + '</td><td>' + (keg || '—') + '</td><td>' + (hsl || '—') + '</td></tr>';
