@@ -13,10 +13,13 @@ Batch 3, Dept. HRGA, Head Office, PT Maximus Indo Asia.
   identitas (Nama, Batch, Posisi, Lokasi), tabel Tanggal–Kegiatan–Hasil,
   Kendala, Catatan Mentor (di bawah Kendala), dan tanda tangan Dibuat oleh /
   Mentor / Diketahui oleh.
-- **Perminggu, Senin–Jumat saja** — satu laporan untuk 5 hari kerja.
-  Navigasi antar-minggu, pemilih tanggal kegiatan dikunci Senin–Jumat minggu
-  itu, lembar dan Tampilan Cetak selalu menampilkan tepat 5 baris Senin–Jumat
-  (hari kosong tampil `—`). Kegiatan bertanggal Sabtu/Minggu ditolak.
+- **Perminggu, Senin–Minggu** — satu laporan untuk satu minggu. Sabtu dan
+  Minggu bisa diisi juga (anak cabang kadang masih berkegiatan di hari itu).
+  Navigasi antar-minggu, pemilih tanggal kegiatan dikunci Senin–Minggu minggu
+  itu, lembar dan Tampilan Cetak selalu menampilkan tepat 7 baris Senin–Minggu
+  (hari kosong tampil `—`). Tombol **Tandai Selesai** (simpan permanen, kunci
+  total) aktif bila Senin–Jumat sudah terisi semua; Sabtu–Minggu opsional dan
+  tidak menggantikan hari wajib.
 - **Kegiatan** bisa ditambah, diubah, dan dihapus per hari. Isi kolom Hasil
   singkat saja, seperti contoh asli 23–24 Nov — bukan bullet panjang.
 - **Alur persetujuan** — Draf → Menunggu Persetujuan → Disetujui / Perlu
@@ -26,9 +29,9 @@ Batch 3, Dept. HRGA, Head Office, PT Maximus Indo Asia.
   tanggal persetujuan tercetak di lembar.
 - **Tab Rekap** — ringkasan semua minggu + status untuk HRGA/Training, dengan
   penanda **ada catatan mentor** bila mentor menulis catatan.
-- **Tab Profil** — identitas pelapor, sudah terisi awal dengan data Ifroh
-  Intan Sepulau (MT Batch 3, HRGA Head Office, mentor Handoyo, Zamrony &
-  Wildan, diketahui Muhammad Nuzul) dan bisa diubah kapan saja.
+- **Tab Profil** — identitas pelapor. Untuk pengguna baru profil masih
+  kosong, hanya Batch 3 yang terisi; tiap anak mengisi nama, posisi, lokasi,
+  dan mentornya sendiri. Bisa diubah kapan saja.
 - **Tampilan Cetak** — hanya mencetak lembarnya saja. Di browser pilih
   Print → Save as PDF untuk mendapatkan versi PDF / hardcopy.
 - **Mode offline** — semua data tersimpan dulu di perangkat (localStorage),
@@ -61,8 +64,9 @@ bersama, misalnya Firebase/Firestore seperti yang dipakai web OSM.
 Buka `index.html` langsung di browser, atau buka link hasil deploy
 Cloudflare Pages di bawah. Tidak ada build step dan tidak ada dependensi.
 
-1. Isi **Profil** dulu (sudah terisi awal).
-2. Di **Laporan**, pilih minggu, tambah kegiatan per hari Senin–Jumat,
+1. Isi **Profil** dulu (pengguna baru: hanya Batch 3 yang terisi, sisanya isi sendiri).
+2. Di **Laporan**, pilih minggu, tambah kegiatan per hari Senin–Minggu
+   (Sabtu–Minggu bila ada kegiatan),
    isi Kendala bila ada.
 3. Kegiatan tersimpan otomatis di perangkat. Untuk membagikan laporan
    ke mentor, gunakan **Ekspor JSON** di Rekap atau **Tampilan Cetak**
@@ -86,7 +90,7 @@ Cloudflare Pages di bawah. Tidak ada build step dan tidak ada dependensi.
 |---|---|
 | Tampilan / warna / layout / tampilan cetak | `styles.css` |
 | Teks, label, struktur halaman, tab | `index.html` |
-| Aturan minggu Senin–Jumat, alur persetujuan, simpan data, offline, ekspor/impor JSON | `app.js` |
+| Aturan minggu Senin–Minggu, alur persetujuan, simpan data, offline, ekspor/impor JSON | `app.js` |
 | Nama developer di footer / lembar | `index.html` (footer `.app-footer` dan `.sheet-foot`) dan `README.md` |
 | Data awal Profil | `app.js` — objek `DEFAULT_PROFILE` |
 
@@ -98,6 +102,6 @@ setelah deploy.
 
 - `index.html` — struktur halaman dan lembar One Sheet
 - `styles.css` — semua tampilan, termasuk aturan `@media print`
-- `app.js` — logika: minggu Senin–Jumat, kegiatan, persetujuan mentor,
+- `app.js` — logika: minggu Senin–Minggu, kegiatan, persetujuan mentor,
   rekap, profil, mode offline (localStorage), ekspor/impor JSON
 - `README.md` — dokumen ini

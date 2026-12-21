@@ -7,15 +7,17 @@
 
 var STORAGE_KEY = 'osr-digital-v1';
 
+/* Profil bawaan untuk pengguna baru: hanya Batch yang terisi,
+   sisanya kosong agar tiap anak mengedit profilnya sendiri. */
 var DEFAULT_PROFILE = {
-  nama: 'Ifroh Intan Sepulau',
+  nama: '',
   batch: '3',
-  posisi: 'MT OJT Dept. HRGA',
-  lokasi: 'Head Office',
-  mentor: 'Handoyo, Zamrony & Wildan',
-  mentorJabatan: 'GM HRGA',
-  diketahui: 'Muhammad Nuzul',
-  diketahuiJabatan: 'Training & Dev. Dept. Head'
+  posisi: '',
+  lokasi: '',
+  mentor: '',
+  mentorJabatan: '',
+  diketahui: '',
+  diketahuiJabatan: ''
 };
 
 var STATUS_LABEL = {
@@ -26,7 +28,7 @@ var STATUS_LABEL = {
   selesai: 'Selesai (Tersimpan Permanen)'
 };
 
-/* ---------- tanggal (Senin–Jumat) ---------- */
+/* ---------- tanggal (Senin–Minggu) ---------- */
 function parseISO(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
 function toISO(d) {
   var m = String(d.getMonth() + 1).padStart(2, '0');
@@ -42,6 +44,16 @@ function mondayOf(d) {
 }
 function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
 function isWeekday(d) { var dow = d.getDay(); return dow >= 1 && dow <= 5; }
+
+/* Jumlah hari wajib (Senin–Jumat) yang sudah ada kegiatannya.
+   Sabtu–Minggu boleh diisi, tapi tidak dihitung menggantikan hari wajib. */
+function hariWajibTerisi(rep) {
+  var hari = {};
+  rep.activities.forEach(function (a) {
+    if (isWeekday(parseISO(a.date))) hari[a.date] = true;
+  });
+  return Object.keys(hari).length;
+}
 var NAMA_HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 var NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
   'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -108,9 +120,9 @@ window.addEventListener('offline', renderNet);
 /* ---------- render: Laporan ---------- */
 function renderLaporan() {
   var weekISO = toISO(currentWeekStart);
-  var friday = addDays(currentWeekStart, 4);
+  var sunday = addDays(currentWeekStart, 6);
   document.getElementById('weekLabel').textContent =
-    formatTanggalSingkat(currentWeekStart) + ' – ' + formatTanggalSingkat(friday);
+    formatTanggalSingkat(currentWeekStart) + ' – ' + formatTanggalSingkat(sunday);
   document.getElementById('prevWeek').disabled = weekISO <= AWAL_REKAP;
   var rep = getReport(weekISO);
   var p = state.profile;
@@ -123,9 +135,10 @@ function renderLaporan() {
   document.getElementById('idMentor').textContent =
     (p.mentor || '—') + (p.mentorJabatan ? ' (' + p.mentorJabatan + ')' : '');
 
-  // Tabel kegiatan: selalu tepat 5 baris Senin–Jumat
+  // Tabel kegiatan: selalu tepat 7 baris Senin–Minggu
+  // (anak cabang yang Sabtu/Minggu masih berkegiatan bisa mengisi).
   var rows = '';
-  for (var i = 0; i < 5; i++) {
+  for (var i = 0; i < 7; i++) {
     var day = addDays(currentWeekStart, i);
     var iso = toISO(day);
     var acts = rep.activities.filter(function (a) { return a.date === iso; });
@@ -158,16 +171,15 @@ function renderLaporan() {
   } else {
     stamp.hidden = true;
   }
-  // Tandai Selesai: hanya bila Senin–Jumat semuanya sudah ada kegiatan.
+  // Tandai Selesai: hanya bila Senin–Jumat (5 hari wajib) semuanya sudah
+  // ada kegiatan; Sabtu–Minggu opsional dan tidak menggantikan hari wajib.
   // Setelah selesai, kegiatan & kendala terkunci total (tidak bisa dibuka lagi);
   // Catatan Mentor tetap bisa diisi mentor.
-  var hariTerisi = {};
-  rep.activities.forEach(function (a) { hariTerisi[a.date] = true; });
-  var jumlahHariTerisi = Object.keys(hariTerisi).length;
+  var jumlahHariTerisi = hariWajibTerisi(rep);
   var terkunci = rep.status === 'selesai';
   document.getElementById('weekProgress').textContent = terkunci
     ? 'Kegiatan & Kendala terkunci.'
-    : 'Terisi ' + jumlahHariTerisi + ' dari 5 hari.';
+    : 'Terisi ' + jumlahHariTerisi + ' dari 5 hari wajib (Senin–Jumat). Sabtu–Minggu opsional.';
   var btnMarkDone = document.getElementById('btnMarkDone');
   btnMarkDone.hidden = terkunci;
   btnMarkDone.disabled = jumlahHariTerisi < 5;
@@ -178,10 +190,10 @@ function renderLaporan() {
     document.getElementById(id).disabled = terkunci;
   });
 
-  // Form kegiatan: kunci tanggal ke Senin–Jumat minggu ini
+  // Form kegiatan: kunci tanggal ke Senin–Minggu minggu ini
   var dateInput = document.getElementById('actDate');
   dateInput.min = weekISO;
-  dateInput.max = toISO(friday);
+  dateInput.max = toISO(sunday);
   if (!dateInput.value) dateInput.value = weekISO;
   document.getElementById('kendalaInput').value = rep.kendala || '';
   document.getElementById('mentorNoteInput').value = rep.mentorNote || '';
@@ -251,11 +263,10 @@ document.getElementById('activityForm').addEventListener('submit', function (e) 
     err.textContent = 'Tanggal dan aktivitas wajib diisi. Hasil boleh kosong.';
     err.hidden = false; return;
   }
-  var d = parseISO(dateVal);
   var weekISO = toISO(currentWeekStart);
-  var fridayISO = toISO(addDays(currentWeekStart, 4));
-  if (!isWeekday(d) || dateVal < weekISO || dateVal > fridayISO) {
-    err.textContent = 'Tanggal kegiatan harus hari Senin–Jumat pada minggu laporan ini. Sabtu dan Minggu tidak bisa dipilih.';
+  var sundayISO = toISO(addDays(currentWeekStart, 6));
+  if (dateVal < weekISO || dateVal > sundayISO) {
+    err.textContent = 'Tanggal kegiatan harus pada minggu laporan ini (Senin–Minggu).';
     err.hidden = false; return;
   }
   err.hidden = true;
@@ -320,9 +331,7 @@ var konfirmasiSelesai = false;
 var konfirmasiTimer = null;
 document.getElementById('btnMarkDone').addEventListener('click', function () {
   var rep = getReport(toISO(currentWeekStart));
-  var hariTerisi = {};
-  rep.activities.forEach(function (a) { hariTerisi[a.date] = true; });
-  if (Object.keys(hariTerisi).length < 5) {
+  if (hariWajibTerisi(rep) < 5) {
     alert('Belum bisa ditandai selesai: Senin–Jumat harus terisi semua dulu.');
     return;
   }
@@ -373,7 +382,7 @@ function renderRekap() {
   keys.forEach(function (k) {
     var rep = state.reports[k];
     var start = parseISO(k);
-    var end = addDays(start, 4);
+    var end = addDays(start, 6);
     var tr = document.createElement('tr');
     var tdW = document.createElement('td');
     tdW.textContent = formatTanggalSingkat(start) + ' – ' + formatTanggalSingkat(end);
