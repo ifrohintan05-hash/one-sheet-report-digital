@@ -45,12 +45,22 @@ function mondayOf(d) {
 function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
 function isWeekday(d) { var dow = d.getDay(); return dow >= 1 && dow <= 5; }
 
-/* Jumlah hari wajib (Senin–Jumat) yang sudah ada kegiatannya.
+/* Hari wajib = Senin–Jumat yang tidak ditandai libur manual.
    Sabtu–Minggu boleh diisi, tapi tidak dihitung menggantikan hari wajib. */
+function hariLibur(rep) { return rep.holidays || []; }
+function totalHariWajib(rep, weekStart) {
+  var libur = hariLibur(rep);
+  var total = 0;
+  for (var i = 0; i < 5; i++) {
+    if (libur.indexOf(toISO(addDays(weekStart, i))) === -1) total++;
+  }
+  return total;
+}
 function hariWajibTerisi(rep) {
+  var libur = hariLibur(rep);
   var hari = {};
   rep.activities.forEach(function (a) {
-    if (isWeekday(parseISO(a.date))) hari[a.date] = true;
+    if (isWeekday(parseISO(a.date)) && libur.indexOf(a.date) === -1) hari[a.date] = true;
   });
   return Object.keys(hari).length;
 }
@@ -94,7 +104,7 @@ function getReport(weekISO) {
   if (!state.reports[weekISO]) {
     state.reports[weekISO] = {
       weekStart: weekISO, status: 'draf',
-      activities: [], kendala: '', mentorNote: '',
+      activities: [], holidays: [], kendala: '', mentorNote: '',
       submittedAt: null, decidedAt: null
     };
   }
@@ -146,6 +156,7 @@ function renderLaporan() {
     if (i >= 5 && !acts.length) continue;
     var keg = acts.map(function (a) { return '• ' + escapeHtml(a.kegiatan); }).join('<br>');
     var hsl = acts.map(function (a) { return a.hasil ? '• ' + escapeHtml(a.hasil) : '&nbsp;'; }).join('<br>');
+    if (!acts.length && hariLibur(rep).indexOf(iso) !== -1) keg = 'Libur';
     rows += '<tr><td>' + formatTanggalID(day) + '</td><td>' + (keg || '—') + '</td><td>' + (hsl || '—') + '</td></tr>';
   }
   document.getElementById('sheetRows').innerHTML = rows;
@@ -173,18 +184,20 @@ function renderLaporan() {
   } else {
     stamp.hidden = true;
   }
-  // Tandai Selesai: hanya bila Senin–Jumat (5 hari wajib) semuanya sudah
-  // ada kegiatan; Sabtu–Minggu opsional dan tidak menggantikan hari wajib.
-  // Setelah selesai, kegiatan & kendala terkunci total (tidak bisa dibuka lagi);
-  // Catatan Mentor tetap bisa diisi mentor.
+  // Tandai Selesai: hanya bila hari wajib (Senin–Jumat yang tidak ditandai
+  // libur) semuanya sudah ada kegiatan; Sabtu–Minggu opsional dan tidak
+  // menggantikan hari wajib. Setelah selesai, kegiatan, kendala & tanda
+  // libur terkunci total; Catatan Mentor tetap bisa diisi mentor.
   var jumlahHariTerisi = hariWajibTerisi(rep);
+  var jumlahHariWajib = totalHariWajib(rep, currentWeekStart);
   var terkunci = rep.status === 'selesai';
   document.getElementById('weekProgress').textContent = terkunci
     ? 'Kegiatan & Kendala terkunci.'
-    : 'Terisi ' + jumlahHariTerisi + ' dari 5 hari wajib (Senin–Jumat). Sabtu–Minggu opsional.';
+    : 'Terisi ' + jumlahHariTerisi + ' dari ' + jumlahHariWajib + ' hari wajib. Sabtu–Minggu opsional.';
   var btnMarkDone = document.getElementById('btnMarkDone');
   btnMarkDone.hidden = terkunci;
-  btnMarkDone.disabled = jumlahHariTerisi < 5;
+  btnMarkDone.disabled = jumlahHariTerisi < jumlahHariWajib;
+  renderTandaiLibur(rep, terkunci);
   document.getElementById('btnBackToDraft').hidden = rep.status === 'draf' || terkunci;
   document.getElementById('btnApprove').disabled = rep.status !== 'menunggu';
   document.getElementById('btnRevise').disabled = rep.status !== 'menunggu';
@@ -333,8 +346,8 @@ var konfirmasiSelesai = false;
 var konfirmasiTimer = null;
 document.getElementById('btnMarkDone').addEventListener('click', function () {
   var rep = getReport(toISO(currentWeekStart));
-  if (hariWajibTerisi(rep) < 5) {
-    alert('Belum bisa ditandai selesai: Senin–Jumat harus terisi semua dulu.');
+  if (hariWajibTerisi(rep) < totalHariWajib(rep, currentWeekStart)) {
+    alert('Belum bisa ditandai selesai: hari wajib (Senin–Jumat yang tidak libur) harus terisi semua dulu.');
     return;
   }
   var btn = document.getElementById('btnMarkDone');
@@ -362,6 +375,43 @@ document.getElementById('btnMarkDone').addEventListener('click', function () {
   markChanged();
   renderLaporan(); renderRekap();
 });
+
+/* ---------- tandai libur manual per hari ---------- */
+function renderTandaiLibur(rep, terkunci) {
+  var box = document.getElementById('holidayList');
+  if (!box) return;
+  box.innerHTML = '';
+  var libur = hariLibur(rep);
+  for (var i = 0; i < 5; i++) {
+    (function (day) {
+      var iso = toISO(day);
+      var isLibur = libur.indexOf(iso) !== -1;
+      var row = document.createElement('div');
+      row.className = 'holiday-row';
+      var label = document.createElement('span');
+      label.className = 'date';
+      label.textContent = formatTanggalID(day) + (isLibur ? ' — Libur' : '');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn' + (isLibur ? '' : ' holiday-btn');
+      btn.textContent = isLibur ? 'Batalkan Libur' : 'Tandai Libur';
+      btn.disabled = terkunci;
+      btn.onclick = function () { toggleLibur(iso); };
+      row.appendChild(label);
+      row.appendChild(btn);
+      box.appendChild(row);
+    })(addDays(currentWeekStart, i));
+  }
+}
+function toggleLibur(iso) {
+  var rep = getReport(toISO(currentWeekStart));
+  if (rep.status === 'selesai') return;
+  rep.holidays = hariLibur(rep).slice();
+  var idx = rep.holidays.indexOf(iso);
+  if (idx === -1) rep.holidays.push(iso); else rep.holidays.splice(idx, 1);
+  markChanged();
+  renderLaporan(); renderRekap();
+}
 
 /* ---------- navigasi minggu ---------- */
 document.getElementById('prevWeek').addEventListener('click', function () {

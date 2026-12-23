@@ -18,8 +18,11 @@ Batch 3, Dept. HRGA, Head Office, PT Maximus Indo Asia.
   Navigasi antar-minggu, pemilih tanggal kegiatan dikunci Senin–Minggu minggu
   itu, lembar dan Tampilan Cetak menampilkan 5 baris Senin–Jumat (hari
   kosong tampil `—`); baris Sabtu/Minggu hanya tampil kalau diisi. Tombol **Tandai Selesai** (simpan permanen, kunci
-  total) aktif bila Senin–Jumat sudah terisi semua; Sabtu–Minggu opsional dan
-  tidak menggantikan hari wajib.
+  total) aktif bila hari wajib sudah terisi semua; Sabtu–Minggu opsional dan
+  tidak menggantikan hari wajib. Hari Senin–Jumat yang libur (tanggal merah/
+  cuti bersama) bisa ditandai manual lewat tombol **Tandai Libur** per hari di
+  kartu Hari Libur: hari itu tidak wajib, tampil "Libur" di lembar, tetap bisa
+  diisi kalau ternyata masuk, dan bisa dibatalkan dengan **Batalkan Libur**.
 - **Kegiatan** bisa ditambah, diubah, dan dihapus per hari. Isi kolom Hasil
   singkat saja, seperti contoh asli 23–24 Nov — bukan bullet panjang.
 - **Alur persetujuan** — Draf → Menunggu Persetujuan → Disetujui / Perlu

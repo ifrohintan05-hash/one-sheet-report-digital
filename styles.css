@@ -114,6 +114,9 @@ label input, label textarea, textarea, input[type="date"], input[type="text"] {
 }
 .activity-list .date { font-weight: 700; min-width: 150px; }
 .activity-list .grow { flex: 1; min-width: 200px; }
+.holiday-list { display: flex; flex-direction: column; gap: 8px; }
+.holiday-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.holiday-row .date { font-weight: 700; min-width: 230px; }
 .rekap-table { width: 100%; border-collapse: collapse; background: #fff; margin-top: 12px; }
 .rekap-table th, .rekap-table td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
 .rekap-table th { background: #eef2f6; }
